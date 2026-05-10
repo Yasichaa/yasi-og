@@ -1,0 +1,25 @@
+{
+  "users": [
+    {
+      "username": "chroma_manager",
+      "password": "password123",
+      "role": "admin",
+      "results": "cool",
+      "created_at": "2026-05-07T23:55:06.197Z"
+    }
+  ,
+    {
+      "username": "sarah",
+      "role": "user",
+      "results": null,
+      "created_at": "2026-05-08T09:37:54.489755700Z"
+    }
+  ,
+    {
+      "username": "moosodi",
+      "role": "user",
+      "results": null,
+      "created_at": "2026-05-08T09:40:18.212385900Z"
+    }
+  ]
+}

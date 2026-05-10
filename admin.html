@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chroma | Admin Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,400;0,700;1,400&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .admin-wrapper {
+            padding: 4rem 0;
+            min-height: 100vh;
+            color: var(--text);
+        }
+
+        .stats-card {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-radius: 32px;
+            padding: 2rem;
+            border: var(--border);
+            margin-top: 2rem;
+            position: relative;
+        }
+
+        /* Scrollable Table Container */
+        .table-scroll-container {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 1rem;
+            border-radius: 16px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1.5rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        th {
+            font-family: var(--font-serif);
+            font-size: 1.1rem;
+            color: var(--accent);
+            position: sticky;
+            top: 0;
+            background: var(--primary);
+            z-index: 10;
+        }
+
+        td { color: #ccc; }
+
+        .result-badge {
+            display: inline-block;
+            padding: 0.5rem 1.2rem;
+            border-radius: 100px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        .badge-cool { background: rgba(0, 71, 171, 0.2); color: #4dabf7; }
+        .badge-warm { background: rgba(181, 141, 103, 0.2); color: var(--accent); }
+        .badge-neutral { background: rgba(255, 255, 255, 0.1); color: #fff; }
+
+        .method-tag {
+            font-size: 0.7rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 0.3rem 0.8rem;
+            border-radius: 4px;
+            background: rgba(255,255,255,0.05);
+            color: #888;
+        }
+
+        /* Floating Scroll Buttons */
+        .scroll-controls {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            z-index: 100;
+        }
+
+        .scroll-btn {
+            background: var(--accent);
+            color: var(--primary);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            font-weight: bold;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+        }
+
+        .scroll-btn:hover {
+            background: white;
+            transform: scale(1.1);
+        }
+
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .status-badge {
+            font-size: 0.75rem;
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            font-weight: 700;
+            margin-left: 1.5rem;
+        }
+
+        .status-connected { background: rgba(76, 175, 80, 0.2); color: #81c784; }
+        .status-disconnected { background: rgba(244, 67, 54, 0.2); color: #e57373; }
+    </style>
+</head>
+
+<body>
+    <div class="app-wrapper admin-wrapper">
+        <nav class="navbar">
+            <div class="nav-container">
+                <div class="logo">Chroma<span>.</span> Admin</div>
+                <div style="display: flex; gap: 1rem;">
+                    <a href="index.html" class="btn-primary" style="text-decoration: none;">Launch App</a>
+                    <button onclick="localStorage.removeItem('chroma_user_name'); window.location.href='index.html';" class="btn-primary" style="background: rgba(255,255,255,0.05); color: white;">Logout</button>
+                </div>
+            </div>
+        </nav>
+
+        <main>
+            <div class="header-actions">
+                <div>
+                    <h1>Professional Intelligence Dashboard</h1>
+                    <span id="connection-status" class="status-badge status-disconnected">System Offline</span>
+                </div>
+                <button onclick="loadStats()" class="btn-primary">Sync Database</button>
+            </div>
+
+            <div class="stats-card">
+                <div class="table-scroll-container" id="admin-scroll-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>User Identification</th>
+                                <th>Method</th>
+                                <th>Analysis Result</th>
+                                <th>Timestamp</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stats-table-body">
+                            <tr>
+                                <td colspan="4" style="text-align: center; padding: 4rem;">Initializing high-security data link...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+
+        <div class="scroll-controls">
+            <button onclick="scrollToPos('top')" class="scroll-btn">↑</button>
+            <button onclick="scrollToPos('bottom')" class="scroll-btn">↓</button>
+        </div>
+
+        <footer class="footer">
+            <p>&copy; 2026 Chroma Professional. Admin Console.</p>
+        </footer>
+    </div>
+
+    <!-- Supabase SDK -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-config.js"></script>
+    <script>
+        // STRICT SECURITY CHECK
+        if (localStorage.getItem('chroma_user_role') !== 'admin') {
+            window.location.href = 'index.html';
+        }
+
+        function scrollToPos(pos) {
+            const container = document.getElementById('admin-scroll-container');
+            if (pos === 'top') container.scrollTop = 0;
+            else container.scrollTop = container.scrollHeight;
+        }
+
+        async function loadStats() {
+            const tableBody = document.getElementById('stats-table-body');
+            const status = document.getElementById('connection-status');
+            
+            try {
+                const { data: users, error } = await window.supabaseClient
+                    .from('users')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+
+                if (error) throw error;
+                renderTable(users);
+                status.textContent = 'Secured Link Active';
+                status.className = 'status-badge status-connected';
+            } catch (error) {
+                console.log('Using LocalStorage fallback');
+                const users = JSON.parse(localStorage.getItem('chroma_local_db') || '[]');
+                renderTable(users);
+                status.textContent = 'Demo Mode (Local Data)';
+                status.className = 'status-badge status-connected';
+            }
+        }
+
+        function renderTable(users) {
+            const tableBody = document.getElementById('stats-table-body');
+            tableBody.innerHTML = '';
+            
+            if (!users || users.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="4" style="text-align: center;">No intelligence gathered yet.</td></tr>';
+                return;
+            }
+
+            users.forEach(user => {
+                const row = document.createElement('tr');
+                const date = new Date(user.created_at).toLocaleString('en-US', {
+                    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                });
+                const resultClass = `badge-${(user.results || 'neutral').toLowerCase()}`;
+                const method = user.analysis_method || 'quiz';
+                
+                row.innerHTML = `
+                    <td><strong>${user.username || 'Unknown User'}</strong></td>
+                    <td><span class="method-tag">${method}</span></td>
+                    <td><span class="result-badge ${resultClass}">${user.results || 'Incomplete'}</span></td>
+                    <td>${date}</td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', loadStats);
+    </script>
+</body>
+
+</html>
